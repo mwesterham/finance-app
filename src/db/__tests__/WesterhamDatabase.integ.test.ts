@@ -3,8 +3,38 @@ import * as os from "os";
 import * as path from "path";
 import { WesterhamDatabase, FinanceSheetRow } from "../WesterhamDatabase";
 
-// Wait for async db operations that use callbacks internally
 const wait = (ms: number) => new Promise(res => setTimeout(res, ms));
+
+// Slow disks can exceed jest's 5 s default; a busy one can need over 10 s just to seed.
+jest.setTimeout(120000);
+
+// WesterhamDatabase opens and inserts without a ready signal, so retry until the state appears.
+const eventually = async (check: () => Promise<void>, timeoutMs = 60000) => {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      return await check();
+    } catch (err) {
+      if (Date.now() > end) throw err;
+      await wait(20);
+    }
+  }
+};
+
+const openTestDb = async (dbPath: string) => {
+  const db = new WesterhamDatabase(dbPath);
+  // The file appears only after the class has switched to the handle that creates it.
+  await eventually(async () => expect(fs.existsSync(dbPath)).toBe(true));
+  // 14 seeded file types = tables created and seeding finished.
+  await eventually(async () => expect(await db.getAllFileTypes()).toHaveLength(14));
+  return db;
+};
+
+const insertRow = async (db: WesterhamDatabase, row: FinanceSheetRow) => {
+  const before = (await db.getAllFinanceSheetRows()).length;
+  await db.insertFinanceSheetRow(row);
+  await eventually(async () => expect(await db.getAllFinanceSheetRows()).toHaveLength(before + 1));
+};
 
 describe("WesterhamDatabase - checkIfRowExists (integration)", () => {
   let db: WesterhamDatabase;
@@ -12,9 +42,7 @@ describe("WesterhamDatabase - checkIfRowExists (integration)", () => {
 
   beforeEach(async () => {
     dbPath = path.join(os.tmpdir(), `westerham-test-${Date.now()}.db`);
-    db = new WesterhamDatabase(dbPath);
-    // Allow time for db creation and table setup
-    await wait(200);
+    db = await openTestDb(dbPath);
   });
 
   afterEach(async () => {
@@ -37,16 +65,14 @@ describe("WesterhamDatabase - checkIfRowExists (integration)", () => {
   });
 
   it("should return true after inserting the row", async () => {
-    await db.insertFinanceSheetRow(sampleRow);
-    await wait(50);
+    await insertRow(db, sampleRow);
 
     const exists = await db.checkIfRowExists(sampleRow);
     expect(exists).toBe(true);
   });
 
   it("should return false for a row with the same date and description but different amount", async () => {
-    await db.insertFinanceSheetRow(sampleRow);
-    await wait(50);
+    await insertRow(db, sampleRow);
 
     const differentAmount: FinanceSheetRow = { ...sampleRow, amount: -6.26 };
     const exists = await db.checkIfRowExists(differentAmount);
@@ -54,8 +80,7 @@ describe("WesterhamDatabase - checkIfRowExists (integration)", () => {
   });
 
   it("should return false for a row with the same amount and description but different date", async () => {
-    await db.insertFinanceSheetRow(sampleRow);
-    await wait(50);
+    await insertRow(db, sampleRow);
 
     const differentDate: FinanceSheetRow = {
       ...sampleRow,
@@ -66,8 +91,7 @@ describe("WesterhamDatabase - checkIfRowExists (integration)", () => {
   });
 
   it("should return false for a row with the same date and amount but different description", async () => {
-    await db.insertFinanceSheetRow(sampleRow);
-    await wait(50);
+    await insertRow(db, sampleRow);
 
     const differentDesc: FinanceSheetRow = { ...sampleRow, transactionInfo: "ARBYS 0280" };
     const exists = await db.checkIfRowExists(differentDesc);
@@ -78,9 +102,8 @@ describe("WesterhamDatabase - checkIfRowExists (integration)", () => {
     const arbys841: FinanceSheetRow = { ...sampleRow, amount: -8.41 };
     const arbys626: FinanceSheetRow = { ...sampleRow, amount: -6.26 };
 
-    await db.insertFinanceSheetRow(arbys841);
-    await db.insertFinanceSheetRow(arbys626);
-    await wait(50);
+    await insertRow(db, arbys841);
+    await insertRow(db, arbys626);
 
     // Both rows exist independently
     expect(await db.checkIfRowExists(arbys841)).toBe(true);
@@ -88,8 +111,7 @@ describe("WesterhamDatabase - checkIfRowExists (integration)", () => {
   });
 
   it("should not insert a duplicate row when the same row is inserted twice", async () => {
-    await db.insertFinanceSheetRow(sampleRow);
-    await wait(50);
+    await insertRow(db, sampleRow);
 
     // Simulate what MultiFileUploader does: check before inserting
     const existsBeforeSecondInsert = await db.checkIfRowExists(sampleRow);
@@ -98,9 +120,8 @@ describe("WesterhamDatabase - checkIfRowExists (integration)", () => {
     // A second insert would be skipped in the app — verify checkIfRowExists
     // correctly gates it by returning true
     if (!existsBeforeSecondInsert) {
-      await db.insertFinanceSheetRow(sampleRow);
+      await insertRow(db, sampleRow);
     }
-    await wait(50);
 
     const allRows = await db.getAllFinanceSheetRows();
     expect(allRows).toHaveLength(1);
@@ -132,8 +153,7 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
 
   beforeEach(async () => {
     dbPath = path.join(os.tmpdir(), `westerham-test-${Date.now()}.db`);
-    db = new WesterhamDatabase(dbPath);
-    await wait(200);
+    db = await openTestDb(dbPath);
   });
 
   afterEach(async () => {
@@ -148,8 +168,7 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
     });
 
     it("should persist a row and return it with all fields", async () => {
-      await db.insertFinanceSheetRow(row2);
-      await wait(50);
+      await insertRow(db, row2);
 
       const rows = await db.getAllFinanceSheetRows();
       expect(rows).toHaveLength(1);
@@ -162,8 +181,7 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
     });
 
     it("should assign a transactionId on insert", async () => {
-      await db.insertFinanceSheetRow(row1);
-      await wait(50);
+      await insertRow(db, row1);
 
       const rows = await db.getAllFinanceSheetRows();
       expect(rows[0].transactionId).toBeDefined();
@@ -171,9 +189,8 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
     });
 
     it("should persist multiple rows independently", async () => {
-      await db.insertFinanceSheetRow(row1);
-      await db.insertFinanceSheetRow(row2);
-      await wait(50);
+      await insertRow(db, row1);
+      await insertRow(db, row2);
 
       const rows = await db.getAllFinanceSheetRows();
       expect(rows).toHaveLength(2);
@@ -182,9 +199,8 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
 
   describe("getAllFinanceSheetRowsWhereColumnEmpty", () => {
     it("should return rows where category is null", async () => {
-      await db.insertFinanceSheetRow(row1);         // no category
-      await db.insertFinanceSheetRow(row2);         // has category
-      await wait(50);
+      await insertRow(db, row1);         // no category
+      await insertRow(db, row2);         // has category
 
       const uncategorized = await db.getAllFinanceSheetRowsWhereColumnEmpty("category");
       expect(uncategorized).toHaveLength(1);
@@ -192,9 +208,8 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
     });
 
     it("should return rows where provided_detail is null", async () => {
-      await db.insertFinanceSheetRow(row1);         // no providedDetail
-      await db.insertFinanceSheetRow(row2);         // has providedDetail
-      await wait(50);
+      await insertRow(db, row1);         // no providedDetail
+      await insertRow(db, row2);         // has providedDetail
 
       const noDetail = await db.getAllFinanceSheetRowsWhereColumnEmpty("provided_detail");
       expect(noDetail).toHaveLength(1);
@@ -202,8 +217,7 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
     });
 
     it("should return empty array when all rows have the column populated", async () => {
-      await db.insertFinanceSheetRow(row2);         // has both category and providedDetail
-      await wait(50);
+      await insertRow(db, row2);         // has both category and providedDetail
 
       const result = await db.getAllFinanceSheetRowsWhereColumnEmpty("category");
       expect(result).toHaveLength(0);
@@ -212,29 +226,25 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
 
   describe("deleteFinanceSheetRow", () => {
     it("should remove the row by transactionId", async () => {
-      await db.insertFinanceSheetRow(row1);
-      await wait(50);
+      await insertRow(db, row1);
 
       const rows = await db.getAllFinanceSheetRows();
       const id = Number(rows[0].transactionId);
 
       await db.deleteFinanceSheetRow(id);
-      await wait(50);
 
       const remaining = await db.getAllFinanceSheetRows();
       expect(remaining).toHaveLength(0);
     });
 
     it("should only delete the targeted row", async () => {
-      await db.insertFinanceSheetRow(row1);
-      await db.insertFinanceSheetRow(row2);
-      await wait(50);
+      await insertRow(db, row1);
+      await insertRow(db, row2);
 
       const rows = await db.getAllFinanceSheetRows();
       const idToDelete = Number(rows[0].transactionId);
 
       await db.deleteFinanceSheetRow(idToDelete);
-      await wait(50);
 
       const remaining = await db.getAllFinanceSheetRows();
       expect(remaining).toHaveLength(1);
@@ -244,42 +254,36 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
 
   describe("updateFinanceSheetRow", () => {
     it("should update category on an existing row", async () => {
-      await db.insertFinanceSheetRow(row1);
-      await wait(50);
+      await insertRow(db, row1);
 
       const rows = await db.getAllFinanceSheetRows();
       const id = rows[0].transactionId!;
 
       await db.updateFinanceSheetRow(id, { category: "Dining" });
-      await wait(50);
 
       const updated = await db.getAllFinanceSheetRows();
       expect(updated[0].category).toBe("Dining");
     });
 
     it("should update providedDetail on an existing row", async () => {
-      await db.insertFinanceSheetRow(row1);
-      await wait(50);
+      await insertRow(db, row1);
 
       const rows = await db.getAllFinanceSheetRows();
       const id = rows[0].transactionId!;
 
       await db.updateFinanceSheetRow(id, { providedDetail: "fast food" });
-      await wait(50);
 
       const updated = await db.getAllFinanceSheetRows();
       expect(updated[0].providedDetail).toBe("fast food");
     });
 
     it("should set a field to null when passed undefined", async () => {
-      await db.insertFinanceSheetRow(row2);   // has category = "Payment"
-      await wait(50);
+      await insertRow(db, row2);   // has category = "Payment"
 
       const rows = await db.getAllFinanceSheetRows();
       const id = rows[0].transactionId!;
 
       await db.updateFinanceSheetRow(id, { category: undefined });
-      await wait(50);
 
       const updated = await db.getAllFinanceSheetRows();
       expect(updated[0].category).toBeNull();
@@ -293,9 +297,8 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
     });
 
     it("should return the id of the most recently inserted row", async () => {
-      await db.insertFinanceSheetRow(row1);
-      await db.insertFinanceSheetRow(row2);
-      await wait(50);
+      await insertRow(db, row1);
+      await insertRow(db, row2);
 
       const lastId = await db.getLastTransactionId();
       const rows = await db.getAllFinanceSheetRows();
@@ -306,10 +309,9 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
 
   describe("getDistinctColumnValues - finance_sheet", () => {
     it("should return distinct sources", async () => {
-      await db.insertFinanceSheetRow(row1);
-      await db.insertFinanceSheetRow({ ...row1, source: "Wells Fargo Checking" });
-      await db.insertFinanceSheetRow({ ...row1, source: "Capital One Credit" }); // duplicate source
-      await wait(50);
+      await insertRow(db, row1);
+      await insertRow(db, { ...row1, source: "Wells Fargo Checking" });
+      await insertRow(db, { ...row1, source: "Capital One Credit" }); // duplicate source
 
       const sources = await db.getDistinctColumnValues("finance_sheet", "source");
       expect(sources).toHaveLength(2);
@@ -318,9 +320,8 @@ describe("WesterhamDatabase - finance sheet (integration)", () => {
     });
 
     it("should exclude null values from distinct results", async () => {
-      await db.insertFinanceSheetRow(row1);   // category is null
-      await db.insertFinanceSheetRow(row2);   // category = "Payment"
-      await wait(50);
+      await insertRow(db, row1);   // category is null
+      await insertRow(db, row2);   // category = "Payment"
 
       const categories = await db.getDistinctColumnValues("finance_sheet", "category");
       expect(categories).toHaveLength(1);
@@ -347,8 +348,7 @@ describe("WesterhamDatabase - rules (integration)", () => {
 
   beforeEach(async () => {
     dbPath = path.join(os.tmpdir(), `westerham-test-${Date.now()}.db`);
-    db = new WesterhamDatabase(dbPath);
-    await wait(200);
+    db = await openTestDb(dbPath);
   });
 
   afterEach(async () => {
