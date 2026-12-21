@@ -134,12 +134,7 @@ ipcMain.on('writeRowToDatabaseIfMissing', async (event, props: WriteRowToDatabas
   }
 
   // Insert only the non-existing rows
-  const insertPromises = nonExistingRows.map(row => {
-    return new Promise<void>(async (resolve, reject) => {
-      await db.insertFinanceSheetRow(row);
-      resolve();
-    });
-  });
+  const insertPromises = nonExistingRows.map(row => db.insertFinanceSheetRow(row));
 
   await Promise.all(insertPromises);
   
@@ -192,12 +187,7 @@ ipcMain.on('readDatabaseRules', async (event, props: ReadDatabaseRulesProps) => 
 // Write a new rule
 ipcMain.on('writeDatabaseRules', async (event, props: WriteDatabaseRulesProps) => {
   try {
-    const insertPromises = props.rules.map(rule => {
-      return new Promise<void>(async (resolve, reject) => {
-        await db.insertRule(rule);
-        resolve();
-      });
-    });
+    const insertPromises = props.rules.map(rule => db.insertRule(rule));
 
     await Promise.all(insertPromises);
     BackupService.backup(db.getDbPath());

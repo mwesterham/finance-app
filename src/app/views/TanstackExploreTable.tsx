@@ -21,6 +21,7 @@ import { IoMdArrowDropdown, IoMdArrowDropright } from "react-icons/io";
 import DatabaseService from "../util/DatabaseService";
 import { RowVisualizer } from '../components/RowVisualizer';
 import ExploreTableDimensionDisplay from '../components/ExploreTableDimensionDisplay';
+// eslint-disable-next-line import/no-unresolved -- type-only deep import; TypeScript resolves it, the lint resolver does not read .d.ts folders
 import { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities';
 
 const multiSelectFilter = (row: Row<FinanceSheetRow>, columnId: string, filterValue: string[]) => {
@@ -180,8 +181,7 @@ const getHierarchy = (row: Row<FinanceSheetRow>): {k: string; v: string;}[] => {
   }
 }
 
-export interface TanstackExploreTableProps {
-}
+export type TanstackExploreTableProps = Record<string, never>;
 
 export const TanstackExploreTable = (props: TanstackExploreTableProps) => {
   const [rowData, setRowData] = useState<FinanceSheetRow[]>([]);

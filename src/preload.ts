@@ -14,8 +14,7 @@ interface Result {
   err?: any;
 }
 
-export interface ReadDatabaseRowsProps {
-}
+export type ReadDatabaseRowsProps = Record<string, never>;
 export interface OnReadDatabaseRowsResult extends Result {
   rows: FinanceSheetRow[];
 }
@@ -36,8 +35,7 @@ export interface OnDeleteRowFromDatabaseResult extends Result {
   deleted: boolean;
 }
 
-export interface ReadEmptyCategoryDatabaseRowsProps {
-}
+export type ReadEmptyCategoryDatabaseRowsProps = Record<string, never>;
 export interface OnReadEmptyCategoryDatabaseRowsResult extends Result {
   rows: FinanceSheetRow[];
 }
@@ -52,8 +50,7 @@ export interface OnWriteRowToDatabaseIfMissingResult extends Result {
   newLastTransactionId: number;
 }
 
-export interface GetDbLocalPathProps {
-}
+export type GetDbLocalPathProps = Record<string, never>;
 export interface OnGetDbLocalPathResult extends Result {
   path: string;
 }
@@ -66,8 +63,7 @@ export interface OnUpdateRowInDatabaseResult extends Result {
   data: any;
 }
 
-export interface ReadDatabaseRulesProps {
-}
+export type ReadDatabaseRulesProps = Record<string, never>;
 export interface OnReadDatabaseRulesResult extends Result {
   rules: Rule[];
 }
@@ -103,9 +99,7 @@ export interface OnGetDistinctValuesOfColumnResult extends Result {
   distinctValues: string[];
 }
 
-export interface GetAllExistingDatabasesProps {
-  
-}
+export type GetAllExistingDatabasesProps = Record<string, never>;
 export interface OnGetAllExistingDatabasesResult extends Result {
   databases: string[];
 }
@@ -119,7 +113,7 @@ export interface OnAttachDatabaseResult extends Result {
 
 // ─── File Types ───────────────────────────────────────────────────────────────
 
-export interface ReadFileTypesProps {}
+export type ReadFileTypesProps = Record<string, never>;
 export interface OnReadFileTypesResult extends Result {
   fileTypes: FileType[];
 }
@@ -147,12 +141,12 @@ export interface OnUpdateFileTypeResult extends Result {
   data: any;
 }
 
-export interface OpenDbDirectoryProps {}
+export type OpenDbDirectoryProps = Record<string, never>;
 export interface OnOpenDbDirectoryResult extends Result {
   success: boolean;
 }
 
-export interface OpenBackupsDirectoryProps {}
+export type OpenBackupsDirectoryProps = Record<string, never>;
 export interface OnOpenBackupsDirectoryResult extends Result {
   success: boolean;
 }
