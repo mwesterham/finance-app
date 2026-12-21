@@ -1,3 +1,4 @@
+// eslint-disable-next-line import/no-unresolved -- type-only deep import; TypeScript resolves it, the lint resolver does not read .d.ts folders
 import { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 import { ItemType } from "./DraggableList";
 import { GroupingState, Table, VisibilityState } from "@tanstack/react-table";

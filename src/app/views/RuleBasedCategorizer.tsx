@@ -179,8 +179,7 @@ const getColumns = (
   }),
 ];
 
-export interface RuleBasedCategorizerProps {
-}
+export type RuleBasedCategorizerProps = Record<string, never>;
 
 export const RuleBasedCategorizer = (props: RuleBasedCategorizerProps) => {
   const [rowData, setRowData] = useState<FinanceSheetRow[]>([]);
@@ -222,8 +221,8 @@ export const RuleBasedCategorizer = (props: RuleBasedCategorizerProps) => {
   };
 
   const applyRules = async () => {
-    let newRowData = rowData;
-    for (let row of newRowData) {
+    const newRowData = rowData;
+    for (const row of newRowData) {
       const matchedRule = rules.find(rule =>
         row.transactionInfo?.toLowerCase().includes(rule.matchingExpression.toLowerCase())
       );

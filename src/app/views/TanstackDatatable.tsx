@@ -287,8 +287,7 @@ const getColumns = (
   ];
 }
 
-export interface TanstackDataTableProps {
-}
+export type TanstackDataTableProps = Record<string, never>;
 
 export const TanstackDataTable = (props: TanstackDataTableProps) => {
   const [rowData, setRowData] = useState<FinanceSheetRow[]>([]);

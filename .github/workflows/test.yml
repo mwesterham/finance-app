@@ -27,4 +27,7 @@ jobs:
       - name: Run tests
         run: npm test
 
-      # follow-up: add `npm run lint` and `npx tsc --noEmit` once they pass (both fail on master)
+      - name: Lint
+        run: npm run lint
+
+      # follow-up: add `npx tsc --noEmit` once it passes (it fails on master)

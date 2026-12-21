@@ -15,12 +15,13 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cx } from "../util/util";
+// eslint-disable-next-line import/no-unresolved -- type-only deep import; TypeScript resolves it, the lint resolver does not read .d.ts folders
 import { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 
 export interface ItemType {
   id: number;
   text: string;
-};
+}
 
 const SortableItem = ({ item, render }: { item: ItemType, render: (item: ItemType, listeners: SyntheticListenerMap) => ReactNode }) => {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: item.id });

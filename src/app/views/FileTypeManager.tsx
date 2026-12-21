@@ -213,7 +213,7 @@ const FileTypeForm: React.FC<FileTypeFormProps> = ({ onSubmit, onCancel }) => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export interface FileTypeManagerProps {}
+export type FileTypeManagerProps = Record<string, never>;
 
 export const FileTypeManager = (_props: FileTypeManagerProps) => {
   const [fileTypeData, setFileTypeData] = useState<FileType[]>([]);
