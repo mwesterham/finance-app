@@ -1,6 +1,7 @@
 import { Chart, AxisOptions } from "react-charts";
 import { useMemo } from "react";
 import { FinanceSheetRow } from "../../db/WesterhamDatabase";
+import { getPaddedMax } from "./chartAxis";
 
 type Datum = { 
   primary: string; 
@@ -66,9 +67,11 @@ export const RowVisualizer = ({ rows, pivotKey = "category", }: RowVisualizerPro
       {
         getValue: (datum) => datum.secondary,
         elementType: "bar",
+        // headroom so the tallest bar doesn't touch the top
+        max: getPaddedMax(data.flatMap((series) => series.data.map((d) => d.secondary))),
       },
     ],
-    []
+    [data]
   );
 
   return (
