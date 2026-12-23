@@ -9,7 +9,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,5 +29,10 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      # Same webpack build and type check the release runs (fork-ts-checker).
+      # Lint and tests alone missed the type errors that broke v1.0.21.
+      - name: Build
+        run: npm run package
 
       # follow-up: add `npx tsc --noEmit` once it passes (it fails on master)

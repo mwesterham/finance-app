@@ -85,7 +85,7 @@ export const DatabaseManager = ({ onSelect }: DatabaseManagerProps) => {
       headers.join(","), // header row
       ...rows.slice().sort((a, b) => (a.epoch ?? 0) - (b.epoch ?? 0)).map(row =>
         headers.map(header => {
-          const val = (row as any)[header];
+          let val = (row as any)[header];
           if (val == null) return ""; // handle nulls/undefined
 
           // Format epoch field

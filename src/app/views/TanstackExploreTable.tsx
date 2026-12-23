@@ -181,7 +181,7 @@ const getHierarchy = (row: Row<FinanceSheetRow>): {k: string; v: string;}[] => {
   }
 }
 
-export type TanstackExploreTableProps = Record<string, never>;
+export type TanstackExploreTableProps = object;
 
 export const TanstackExploreTable = (props: TanstackExploreTableProps) => {
   const [rowData, setRowData] = useState<FinanceSheetRow[]>([]);

@@ -256,7 +256,7 @@ const rules: Rule[] = [
   { matchingExpression: "DAISO", category: "14 - Misc Exp", providedDetail: undefined },
 ];
 
-export type RuleManagerProps = Record<string, never>;
+export type RuleManagerProps = object;
 
 export const RuleManager = (props: RuleManagerProps) => {
   const [ruleData, setRuleData] = useState<Rule[]>([]);
