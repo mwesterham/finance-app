@@ -179,7 +179,7 @@ const getColumns = (
   }),
 ];
 
-export type RuleBasedCategorizerProps = Record<string, never>;
+export type RuleBasedCategorizerProps = object;
 
 export const RuleBasedCategorizer = (props: RuleBasedCategorizerProps) => {
   const [rowData, setRowData] = useState<FinanceSheetRow[]>([]);

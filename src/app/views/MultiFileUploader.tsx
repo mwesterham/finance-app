@@ -56,7 +56,7 @@ export enum ParserKey {
   CHASE_CREDIT_PARSER        = "Chase Credit",
 }
 
-type MultiFileUploaderProps = Record<string, never>;
+type MultiFileUploaderProps = object;
 
 export default function MultiFileUploader(_props: MultiFileUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
