@@ -4,6 +4,8 @@ This finance app is an electron-powered desktop application who allows its users
 
 Includes auto-updates, so users only need install once.
 
+**Platform:** Windows only for now. Releases (the installer and auto-updates) are built for Windows only; there is no macOS or Linux release.
+
 ### Setup
 
 To get started, you may clone the repository and install yourself.
