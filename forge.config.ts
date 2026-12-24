@@ -34,7 +34,7 @@ const config: ForgeConfig = {
           name: 'finance-app'
         },
         prerelease: false,
-        draft: false,
+        draft: true,
       }
     }
   ],
