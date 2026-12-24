@@ -44,6 +44,8 @@ Then publish
 npm run publish
 ```
 
+This creates a **draft** release on GitHub Releases. Installed apps do not see it until you review the draft and click Publish.
+
 ### New release via github actions
 
 Update `package.json` with new version.
@@ -67,7 +69,9 @@ git tag v1.0.4
 git push origin v1.0.4
 ```
 
-This will kick off a github actions workflow which will allow clients to update automatically.
+This kicks off a GitHub Actions workflow. It first runs the tests, lint and the startup smoke test. Only if they all pass does it build the installer and create a **draft** release.
+
+Then open the draft on GitHub Releases, check it, and click Publish. Installed apps update automatically only after you publish.
 
 ### Update existing release (testing only)
 
