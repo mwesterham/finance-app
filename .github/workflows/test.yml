@@ -32,7 +32,16 @@ jobs:
 
       # Same webpack build and type check the release runs (fork-ts-checker).
       # Lint and tests alone missed the type errors that broke v1.0.21.
+      # SMOKE_TEST=1 enables the inspect-arguments fuse so Playwright can drive
+      # this CI-only build. Release builds leave it off.
       - name: Build
         run: npm run package
+        env:
+          SMOKE_TEST: "1"
+
+      # Starts the packaged app and checks the main screen renders (caught the
+      # blank window of v1.0.21, which tests, lint and the build all missed).
+      - name: Smoke test
+        run: xvfb-run -a npm run test:smoke
 
       # follow-up: add `npx tsc --noEmit` once it passes (it fails on master)
